@@ -53,6 +53,8 @@ public final class ChartModel {
     public var selectedDrawingID: UUID?
     /// The tool the next tap or drag uses. Placing a drawing switches back to `.none`.
     public var tool: DrawingTool = .none
+    /// True while a drag is drawing or moving a line. Wait for it to end before saving or recording an undo step.
+    public internal(set) var isDraggingDrawing = false
 
     public let theme: ChartTheme
     public let stats = RenderStats()
@@ -102,6 +104,23 @@ public final class ChartModel {
         crosshair = nil
         data = newData
         viewport.rightEdgeIndex += Double(added)
+        clampViewport()
+    }
+
+    /// Swaps in a fresh copy of the same series, with bars added at either end, without moving the view.
+    /// If the newest bar is on screen the chart stays with the newest bars; otherwise it stays at the same time.
+    public func refreshData(_ newData: ChartData) {
+        guard !data.bars.isEmpty, !newData.bars.isEmpty else { return setData(newData) }
+        stopMomentum()
+        crosshair = nil
+        let edge = viewport.rightEdgeIndex
+        if viewport.isFollowingLatest(barCount: data.bars.count) {
+            viewport.rightEdgeIndex = edge + Double(newData.bars.count - data.bars.count)
+        } else {
+            let whole = edge.rounded(.down)
+            viewport.rightEdgeIndex = newData.index(for: data.time(forIndex: Int(whole))) + (edge - whole)
+        }
+        data = newData
         clampViewport()
     }
 
