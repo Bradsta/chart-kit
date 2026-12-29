@@ -38,7 +38,12 @@ public struct ChartView: View {
                     .allowsHitTesting(false)
             }
             .contentShape(Rectangle())
+            #if os(macOS)
+            // Hovering shows the crosshair, so a press that lingers before dragging still draws or scrolls.
+            .gesture(dragGesture)
+            #else
             .gesture(crosshairGesture.exclusively(before: dragGesture))
+            #endif
             .simultaneousGesture(pinchGesture)
             // Simultaneous, so the long-press and drag above don't swallow taps (placing levels, selecting lines).
             .simultaneousGesture(tapGesture)
@@ -47,6 +52,7 @@ public struct ChartView: View {
                     model.stopMomentum()
                     if abs(delta.x) > 0 { model.pan(byPoints: delta.x) }
                     if abs(delta.y) > 0 { model.zoom(by: exp(-delta.y * 0.006), anchorX: location.x) }
+                    if model.crosshair != nil { model.setCrosshair(x: location.x, y: location.y) }
                 },
                 onEnd: { velocity in model.fling(velocity: velocity.x) }
             ))
@@ -79,13 +85,25 @@ public struct ChartView: View {
     }
 
     private var tapGesture: some Gesture {
+        #if os(macOS)
+        // Clicks act at once instead of waiting to see whether a second one follows.
+        doubleTapGesture.simultaneously(with: singleTapGesture)
+        #else
+        doubleTapGesture.exclusively(before: singleTapGesture)
+        #endif
+    }
+
+    private var singleTapGesture: some Gesture {
+        SpatialTapGesture(count: 1, coordinateSpace: .local)
+            .onEnded { value in handleTap(at: value.location) }
+    }
+
+    private var doubleTapGesture: some Gesture {
         SpatialTapGesture(count: 2, coordinateSpace: .local)
             .onEnded { value in
                 let p = value.location
                 if model.isOnPriceAxis(x: p.x, y: p.y) { model.autoFitPrice() } else { model.resetView() }
             }
-            .exclusively(before: SpatialTapGesture(count: 1, coordinateSpace: .local)
-                .onEnded { value in handleTap(at: value.location) })
     }
 
     private func handleTap(at p: CGPoint) {
@@ -135,6 +153,7 @@ public struct ChartView: View {
                 default:
                     break
                 }
+                model.isDraggingDrawing = false
             }
     }
 
@@ -148,10 +167,12 @@ public struct ChartView: View {
             let origin = model.chartPoint(atX: p.x, y: p.y)
             let id = model.addDrawing(.trendLine(origin, origin))
             tracker.drag = .drawTrend(id: id, origin: origin)
+            model.isDraggingDrawing = true
         } else if let hit = model.hitTestDrawing(x: p.x, y: p.y),
                   hit.id == model.selectedDrawingID || hit.part != .body,
                   let drawing = model.drawings.first(where: { $0.id == hit.id }) {
             tracker.drag = .move(original: drawing, part: hit.part)
+            model.isDraggingDrawing = true
         } else {
             tracker.drag = .pan
         }

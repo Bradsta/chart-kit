@@ -6,7 +6,7 @@ An interactive candlestick chart for SwiftUI, drawn with `Canvas`. No dependenci
   <img src="docs/images/demo.gif" width="300" alt="Scrolling, zooming and drawing a trend line on a ChartKit candlestick chart" />
 </p>
 
-- **Scroll and zoom:** drag with momentum, pinch to zoom, double-tap to return to the newest bars.
+- **Scroll and zoom:** drag with momentum, pinch to zoom, double-tap to return to the newest bars. On a trackpad or mouse, scroll sideways to move and up or down to zoom.
 - **Crosshair:** long-press or hover to read any bar's open, high, low, close and time.
 - **Price axis:** drag to stretch it, double-tap to fit it again. Linear or log.
 - **Indicators:** SMA 20/50, volume and RSI 14 on the chart. EMA, Bollinger Bands and MACD are available as functions.
@@ -124,7 +124,7 @@ Run the tests with `swift test`.
 ## Limitations
 
 - The on-chart indicators have fixed periods (SMA 20/50, RSI 14).
-- Trackpad and mouse-wheel scrolling needs iPadOS 18, and isn't supported on macOS yet. Dragging and pinching work there.
+- Trackpad and mouse-wheel scrolling on iPad needs iPadOS 18.
 - The chart's contents aren't described to VoiceOver yet.
 
 ## About
